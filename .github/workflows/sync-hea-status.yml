@@ -1,9 +1,10 @@
 name: Sync HEA Status
 
 on:
-  schedule:
-    # Runs daily at 8am ET (12:00 UTC)
-    - cron: '0 12 * * *'
+  # Schedule paused 2026-12-21 (Harry). Was daily at 8am ET (12:00 UTC).
+  # Uncomment to resume; manual runs via workflow_dispatch still work.
+  # schedule:
+  #   - cron: '0 12 * * *'
   workflow_dispatch:
 
 jobs:
