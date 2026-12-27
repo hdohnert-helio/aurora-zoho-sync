@@ -4748,7 +4748,7 @@ async def sync_commissions_to_zoho():
                 "Commission_Remaining": remaining,
                 "Commissions_Fully_Paid": fully_paid,
                 "Commissions_Paid": pct_paid,
-            }]}
+            }], "trigger": []}
             resp = requests.put(
                 f"{api_domain}/crm/v7/Installs/{zoho_id}",
                 headers=zoho_headers,
