@@ -3747,8 +3747,25 @@ def _build_sheets_service():
         info,
         scopes=["https://www.googleapis.com/auth/spreadsheets"],
     )
-    _SHEETS_SERVICE_CACHE = build("sheets", "v4", credentials=creds, cache_discovery=False)
+    _SHEETS_SERVICE_CACHE = _reuse_sheets_resources(
+        build("sheets", "v4", credentials=creds, cache_discovery=False)
+    )
     return _SHEETS_SERVICE_CACHE
+
+
+def _reuse_sheets_resources(svc):
+    """
+    Make svc.spreadsheets() and svc.spreadsheets().values() return the same
+    object every time. googleapiclient otherwise rebuilds the whole Sheets
+    client on each call, several MB apiece that isn't handed back to the OS.
+    The canvass sync plus the nightly update_pipeline make 100+ such calls,
+    enough to run the 512MB instance out of memory (found 2026-12-27).
+    """
+    spreadsheets = svc.spreadsheets()
+    values = spreadsheets.values()
+    spreadsheets.values = lambda: values
+    svc.spreadsheets = lambda: spreadsheets
+    return svc
 
 
 def _fetch_all_commission_projects(cutoff_date: str = "2026-01-01") -> list[dict]:
@@ -5097,6 +5114,12 @@ async def update_pipeline():
         zoho_updated = zoho_sync.get("updated", 0)
         zoho_errors = zoho_sync.get("errors", [])
 
+        # The nightly run has no caller to read the return value, so log it.
+        logger.info(
+            f"update_pipeline finished | main_rows={main_count} doug_rows={doug_count} "
+            f"zoho_status={zoho_sync.get('status')} zoho_synced={zoho_updated} "
+            f"project_errors={len(errors)} zoho_errors={len(zoho_errors)}"
+        )
         return {
             "status": "ok",
             "main_sheet_rows": main_count,
